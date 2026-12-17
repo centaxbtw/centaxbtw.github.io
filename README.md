@@ -3,7 +3,7 @@
 A tiny browser action RPG prototype set in the Sunken Chapel. Fight through one room with mouse-aimed melee attacks, special abilities, and a procedural chiptune soundtrack.
 
 <p align="center">
-  <a href="https://centaxbtw.github.io/?v=31e012a329071037"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
+  <a href="https://centaxbtw.github.io/?v=170ee385ec65f116"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
 </p>
 
 ## Play
@@ -26,7 +26,7 @@ For offline play, open [index.html](index.html) in a modern desktop browser. The
 - **Enter** — begin or retry
 - **MUSIC ON/OFF** — toggle the soundtrack
 
-Ability cooldowns are shown below the game. Defeat all five skeletons to clear the chapel.
+The in-game action bar shows your health, regenerating mana, and ability cooldowns. Ability mana costs are: Soul Pulse 18, Ember Arc 22, Frost Nova 30, Shadowstep 24, and Heal 35. Mana regenerates over time. Defeat all five skeletons to clear the chapel.
 
 ## Prototype notes
 
