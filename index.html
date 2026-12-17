@@ -23,6 +23,8 @@
   .controls { display:flex; flex-wrap:wrap; gap:8px 18px; color:#aaa89f; font-size:12px; margin-top:14px; }
   kbd { color:#f0e5c7; border:1px solid #55534a; border-bottom-width:2px; padding:1px 5px; background:#222526; border-radius:3px; }
   .note { color:#777970; font-size:11px; margin-top:13px; }
+  .music-toggle { color:#e7dfc8; background:#242725; border:1px solid #625541; padding:7px 10px; font:12px "Courier New",monospace; cursor:pointer; }
+  .music-toggle:hover { background:#343630; border-color:#b08d54; }
   @media(max-width:600px) { .shell{padding:10px} header{align-items:start;flex-direction:column}.sub{text-align:left}.stats{gap:10px} }
 </style>
 </head>
@@ -30,7 +32,7 @@
 <main class="shell">
   <header>
     <div><div class="eyebrow">A one-room action RPG prototype</div><h1>HOLLOWMERE</h1></div>
-    <div class="sub">THE SUNKEN CHAPEL<br>Somewhere beneath the old road</div>
+    <div style="display:flex;align-items:center;gap:14px"><div class="sub">THE SUNKEN CHAPEL<br>Somewhere beneath the old road</div><button id="musicToggle" class="music-toggle" type="button" aria-pressed="true">♫ MUSIC ON</button></div>
   </header>
   <div class="frame"><canvas id="game" width="480" height="270" aria-label="Pixel art dungeon game"></canvas></div>
   <div class="bar">
@@ -42,6 +44,7 @@
     <span><kbd>SPACE</kbd> or <kbd>J</kbd> strike</span>
     <span><kbd>SHIFT</kbd> or <kbd>K</kbd> dodge</span>
     <span><kbd>ENTER</kbd> begin / retry</span>
+    <span><kbd>MUSIC</kbd> toggle with the button</span>
   </div>
   <div class="note">A small playable slice. Find the dead, keep your feet, and clear the chapel.</div>
 </main>
@@ -59,6 +62,61 @@
   ];
   const player = {x:240,y:225,r:7,hp:5,maxHp:5,dirX:0,dirY:-1,speed:83,attack:0,attackCd:0,dodge:0,dodgeCd:0,invuln:0,hurt:0};
   let enemies = [], state = "title", elapsed = 0, last = 0, messageTimer = 0, shake = 0;
+  let audioCtx = null, musicGain = null, musicTimer = null, nextMusicNote = 0, musicStep = 0, musicEnabled = true;
+  const melody = [64,null,67,71,null,74,71,null,67,null,71,74,null,76,74,null];
+  const bassline = [40,null,null,null,40,null,null,null,36,null,null,null,38,null,null,null];
+  function startMusic() {
+    if (!musicEnabled) return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) { document.getElementById("message").textContent="This browser does not support music."; return; }
+    if (!audioCtx) {
+      audioCtx = new Audio();
+      musicGain = audioCtx.createGain();
+      musicGain.gain.value = 0;
+      musicGain.connect(audioCtx.destination);
+      musicStep = 0;
+      nextMusicNote = audioCtx.currentTime + 0.05;
+      musicTimer = window.setInterval(scheduleMusic, 30);
+    }
+    nextMusicNote = audioCtx.currentTime + 0.05;
+    audioCtx.resume();
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setTargetAtTime(0.11, audioCtx.currentTime, 0.18);
+  }
+  function stopMusic() {
+    if (!audioCtx) return;
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+  }
+  function toggleMusic() {
+    musicEnabled = !musicEnabled;
+    const button = document.getElementById("musicToggle");
+    button.textContent = musicEnabled ? "♫ MUSIC ON" : "♫ MUSIC OFF";
+    button.setAttribute("aria-pressed", String(musicEnabled));
+    if (musicEnabled) startMusic(); else stopMusic();
+  }
+  function playNote(midi, when, length, type, volume) {
+    const oscillator = audioCtx.createOscillator(), envelope = audioCtx.createGain();
+    oscillator.type = type;
+    oscillator.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+    envelope.gain.setValueAtTime(0.0001, when);
+    envelope.gain.linearRampToValueAtTime(volume, when + 0.025);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, when + length);
+    oscillator.connect(envelope); envelope.connect(musicGain);
+    oscillator.start(when); oscillator.stop(when + length + 0.03);
+  }
+  function scheduleMusic() {
+    if (!audioCtx || !musicEnabled) return;
+    const beat = 60 / 82, stepLength = beat / 2;
+    while (nextMusicNote < audioCtx.currentTime + 0.12) {
+      const i = musicStep % 16;
+      if (melody[i] !== null) playNote(melody[i], nextMusicNote, stepLength * 0.82, "triangle", 0.16);
+      if (bassline[i] !== null) playNote(bassline[i], nextMusicNote, beat * 1.65, "sine", 0.22);
+      if (i === 0 || i === 8) playNote([52,48][i === 0 ? 0 : 1], nextMusicNote, beat * 3.6, "triangle", 0.045);
+      nextMusicNote += stepLength;
+      musicStep++;
+    }
+  }
 
   function reset() {
     Object.assign(player,{x:240,y:225,hp:5,dirX:0,dirY:-1,attack:0,attackCd:0,dodge:0,dodgeCd:0,invuln:0,hurt:0});
@@ -67,7 +125,7 @@
       {x:105,y:202,hp:2,cd:0,flash:0,seed:3},{x:376,y:199,hp:2,cd:0,flash:0,seed:4},
       {x:240,y:105,hp:3,cd:0,flash:0,seed:5}
     ];
-    state = "playing"; say("The dead have noticed you.");
+    state = "playing"; startMusic(); say("The dead have noticed you.");
   }
   function say(text) { document.getElementById("message").textContent=text; messageTimer=2.2; }
   function norm(x,y) { const n=Math.hypot(x,y)||1; return [x/n,y/n]; }
@@ -220,6 +278,8 @@
       ctx.fillStyle="#b9b29f";ctx.fillText("PRESS ENTER TO "+(state==="title"?"DESCEND":"TRY AGAIN"),W/2,H/2+25);
     }
   }
+  document.getElementById("musicToggle").addEventListener("click", toggleMusic);
+
   function frame(t) {
     const dt=Math.min(.04,(t-last)/1000||0); last=t;
     if(state==="playing") update(dt);
