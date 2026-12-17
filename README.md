@@ -3,12 +3,14 @@
 A tiny browser action RPG prototype set in the Sunken Chapel. Fight through one room with mouse-aimed melee attacks, special abilities, and a procedural chiptune soundtrack.
 
 <p align="center">
-  <a href="https://centaxbtw.github.io/?v=170ee385ec65f116"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
+  <a href="https://centaxbtw.github.io/?v=4c7b91e6ae2cfe94"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
 </p>
 
 ## Play
 
-The **Play Hollowmere** button opens the game directly in your browser. Press Enter to begin; the music starts after that first input, as browsers require user interaction before playing audio. Use the **MUSIC ON/OFF** button to mute or resume it.
+Choose **Start Game** on the title screen or press **Enter** to enter the chapel. Open **Settings** to adjust music volume, screen shake, or reduced motion. Changes apply immediately and are saved in this browser when local storage is available.
+
+During a fight, **Esc** or **Settings** pauses the game. Choose **Resume** or press **Esc** again to continue. You can also end the run and return to the title screen.
 
 For offline play, open [index.html](index.html) in a modern desktop browser. There is no build step or external dependency.
 
@@ -24,9 +26,10 @@ For offline play, open [index.html](index.html) in a modern desktop browser. The
 - **4** — heal one heart
 - **Shift** or **K** — dodge
 - **Enter** — begin or retry
+- **Esc** — open or close settings during combat, or return to the title screen after victory or defeat
 - **MUSIC ON/OFF** — toggle the soundtrack
 
-The in-game action bar shows your health, regenerating mana, and ability cooldowns. Ability mana costs are: Soul Pulse 18, Ember Arc 22, Frost Nova 30, Shadowstep 24, and Heal 35. Mana regenerates over time. Defeat all five skeletons to clear the chapel.
+The in-game action bar shows your health, regenerating mana, and ability cooldowns. Soul Pulse costs 18 mana, Ember Arc 22, Frost Nova 30, Shadowstep 24, and Heal 35. Defeat all five skeletons to clear the chapel.
 
 ## Prototype notes
 
