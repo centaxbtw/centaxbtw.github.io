@@ -3,7 +3,7 @@
 A tiny browser action RPG prototype set in the Sunken Chapel. The first slice is focused on movement, close-range combat, dodging, and clearing a single room, with a procedural chiptune soundtrack.
 
 <p align="center">
-  <a href="https://centaxbtw.github.io/Oh-god/"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
+  <a href="https://centaxbtw.github.io/"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
 </p>
 
 ## Play
