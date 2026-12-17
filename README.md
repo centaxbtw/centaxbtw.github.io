@@ -1,6 +1,6 @@
 # Hollowmere
 
-A tiny browser action RPG prototype set in the Sunken Chapel. The first slice is focused on movement, close-range combat, dodging, and clearing a single room, with a procedural chiptune soundtrack.
+A tiny browser action RPG prototype set in the Sunken Chapel. Fight through one room with mouse-aimed melee attacks, special abilities, and a procedural chiptune soundtrack.
 
 <p align="center">
   <a href="https://centaxbtw.github.io/"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
@@ -15,13 +15,19 @@ For offline play, open [index.html](index.html) in a modern desktop browser. The
 ## Controls
 
 - **WASD** or **arrow keys** — move
-- **Space** or **J** — sword strike
+- **Mouse** — aim
+- **Left click**, **Space**, or **J** — sword strike
+- **Right click** — Soul Pulse, a close-range burst
+- **1** — Ember Arc, a forward sweep
+- **2** — Frost Nova, damages and briefly freezes nearby enemies
+- **3** — Shadowstep, dash in the aimed direction with brief invulnerability
+- **4** — heal one heart
 - **Shift** or **K** — dodge
 - **Enter** — begin or retry
 - **MUSIC ON/OFF** — toggle the soundtrack
 
-The goal is to defeat all five skeletons. You have five hearts; dodge through attacks and use the stone pillars to navigate the room.
+Ability cooldowns are shown below the game. Defeat all five skeletons to clear the chapel.
 
 ## Prototype notes
 
-The game uses a small HTML canvas with deliberately low-resolution pixel rendering. Art, collision, enemy behavior, music, and UI are all contained in `index.html`, so it is easy to tweak while the project is taking shape.
+The game uses a small HTML canvas with deliberately low-resolution pixel rendering. Art, collision, enemy behavior, abilities, music, and UI are all contained in `index.html`, so it is easy to tweak while the project is taking shape.
