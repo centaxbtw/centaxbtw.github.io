@@ -15,18 +15,43 @@
   .sub { color:var(--muted); font-size:12px; text-align:right; }
   .frame { border:4px solid #625541; padding:5px; background:#0b0d0e; box-shadow:0 0 0 2px #17191a,0 16px 50px #0009; }
   canvas { display:block; width:100%; height:auto; image-rendering:pixelated; background:#171b1b; }
-  .bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:12px 4px 0; }
-  .stats { display:flex; gap:20px; align-items:center; color:var(--muted); }
-  .hearts { color:#e87562; letter-spacing:2px; font-size:17px; }
-  .hearts .empty { color:#493b39; }
-  .objective { color:var(--gold); }
-  .controls { display:flex; flex-wrap:wrap; gap:8px 18px; color:#aaa89f; font-size:12px; margin-top:14px; }
-  .ability-status { color:#d5bf8b; font-size:11px; line-height:1.8; margin-top:8px; letter-spacing:.03em; }
-  kbd { color:#f0e5c7; border:1px solid #55534a; border-bottom-width:2px; padding:1px 5px; background:#222526; border-radius:3px; }
-  .note { color:#777970; font-size:11px; margin-top:13px; }
+  .game-hud { margin-top:8px; padding:9px; border:2px solid #625541; background:linear-gradient(180deg,#222524,#141616); box-shadow:inset 0 1px #8a7957,0 5px 16px #0008; }
+  .statusline { display:grid; grid-template-columns:minmax(135px,1fr) minmax(135px,1fr) minmax(150px,1.3fr); gap:12px; align-items:center; }
+  .resource { min-width:0; }
+  .resource-head { display:flex; justify-content:space-between; color:#d0c6ae; font-size:10px; letter-spacing:.12em; margin-bottom:4px; }
+  .resource-value { color:#eee3c5; letter-spacing:0; }
+  .meter { height:10px; padding:2px; border:1px solid #615a4b; background:#101212; box-shadow:inset 0 1px 2px #000; }
+  .meter-fill { height:100%; width:100%; transition:width .12s linear; }
+  #healthFill { background:linear-gradient(90deg,#853f37,#dd715c,#f3a476); }
+  #manaFill { background:linear-gradient(90deg,#315276,#5e9fbd,#9be4e6); }
+  .objective-box { text-align:right; min-width:0; }
+  .objective { display:block; color:var(--gold); font-size:11px; letter-spacing:.08em; }
+  #message { display:block; overflow:hidden; color:#aaa89f; font-size:10px; white-space:nowrap; text-overflow:ellipsis; }
+  .actionbar { display:flex; align-items:center; gap:6px; border-top:1px solid #45443c; margin-top:9px; padding-top:8px; }
+  .action-title { color:#9b927f; font-size:9px; letter-spacing:.14em; margin-right:3px; writing-mode:vertical-rl; transform:rotate(180deg); }
+  .slot { position:relative; flex:1 1 0; min-width:48px; height:55px; display:grid; grid-template-rows:1fr auto; justify-items:center; align-items:center; padding:3px 4px; color:#d9d2be; background:linear-gradient(145deg,#343533,#1b1d1d); border:2px solid #625a4a; box-shadow:inset 1px 1px #77705d,2px 2px #0b0c0c; font:10px/1 "Courier New",monospace; cursor:pointer; }
+  .slot:hover { background:linear-gradient(145deg,#4a473b,#282a27); border-color:#c49b62; transform:translateY(-1px); }
+  .slot:active { transform:translateY(1px); box-shadow:inset 1px 1px #555,1px 1px #0b0c0c; }
+  .slot-icon { font-size:20px; line-height:1; color:#e8bc69; text-shadow:1px 1px #362921; }
+  .slot-name { color:#c8c0ad; font-size:9px; letter-spacing:.03em; white-space:nowrap; }
+  .slot-key { position:absolute; top:2px; left:4px; color:#fff0bf; font-size:9px; font-weight:bold; text-shadow:1px 1px #000; }
+  .slot-cd { position:absolute; inset:0; display:none; place-items:center; background:#070909bb; color:#eee5d0; font-weight:bold; font-size:12px; }
+  .slot.cooling .slot-cd { display:grid; }
+  .slot.cooling .slot-icon { opacity:.35; }
+  .slot.empty-mana { border-color:#744f58; }
+  .slot.empty-mana .slot-icon { color:#916b78; }
+  @media(max-width:600px) {
+    .shell{padding:10px} header{align-items:start;flex-direction:column}.sub{text-align:left}
+    .statusline { grid-template-columns:1fr 1fr; gap:8px; }
+    .objective-box { grid-column:1/-1; display:flex; justify-content:space-between; gap:8px; text-align:left; }
+    #message { text-align:right; }
+    .actionbar { gap:4px; }
+    .action-title { display:none; }
+    .slot { min-width:42px; height:53px; padding:3px 2px; }
+    .slot-name { font-size:8px; }
+  }
   .music-toggle { color:#e7dfc8; background:#242725; border:1px solid #625541; padding:7px 10px; font:12px "Courier New",monospace; cursor:pointer; }
   .music-toggle:hover { background:#343630; border-color:#b08d54; }
-  @media(max-width:600px) { .shell{padding:10px} header{align-items:start;flex-direction:column}.sub{text-align:left}.stats{gap:10px} }
 </style>
 </head>
 <body>
@@ -36,22 +61,32 @@
     <div style="display:flex;align-items:center;gap:14px"><div class="sub">THE SUNKEN CHAPEL<br>Somewhere beneath the old road</div><button id="musicToggle" class="music-toggle" type="button" aria-pressed="true">♫ MUSIC ON</button></div>
   </header>
   <div class="frame"><canvas id="game" width="480" height="270" aria-label="Pixel art dungeon game"></canvas></div>
-  <div class="bar">
-    <div class="stats"><span>VITALITY</span><span id="hearts" class="hearts"></span><span id="objective" class="objective"></span></div>
-    <span id="message" aria-live="polite">The chapel is quiet. For now.</span>
-  </div>
-  <div class="controls">
-    <span><kbd>WASD</kbd> / <kbd>←↑↓→</kbd> move</span>
-    <span><kbd>MOUSE</kbd> aim</span>
-    <span><kbd>LEFT CLICK</kbd> / <kbd>SPACE</kbd> / <kbd>J</kbd> strike</span>
-    <span><kbd>RIGHT CLICK</kbd> soul pulse</span>
-    <span><kbd>1</kbd> ember arc · <kbd>2</kbd> frost nova · <kbd>3</kbd> shadowstep · <kbd>4</kbd> heal</span>
-    <span><kbd>SHIFT</kbd> / <kbd>K</kbd> dodge</span>
-    <span><kbd>ENTER</kbd> begin / retry</span>
-    <span>Music: use the button above</span>
-  </div>
-  <div id="abilityStatus" class="ability-status">RMB PULSE: READY · 1 EMBER: READY · 2 FROST: READY · 3 STEP: READY · 4 HEAL: READY</div>
-  <div class="note">A small playable slice. Find the dead, keep your feet, and clear the chapel.</div>
+  <section class="game-hud" aria-label="Game interface">
+    <div class="statusline">
+      <div class="resource">
+        <div class="resource-head"><span>HEALTH</span><span id="healthText" class="resource-value">5 / 5</span></div>
+        <div class="meter"><div id="healthFill" class="meter-fill"></div></div>
+      </div>
+      <div class="resource">
+        <div class="resource-head"><span>MANA</span><span id="manaText" class="resource-value">100 / 100</span></div>
+        <div class="meter"><div id="manaFill" class="meter-fill"></div></div>
+      </div>
+      <div class="objective-box">
+        <span id="objective" class="objective">5 BONES WAIT</span>
+        <span id="message" aria-live="polite">The chapel is quiet. For now.</span>
+      </div>
+    </div>
+    <div class="actionbar" aria-label="Action bar">
+      <span class="action-title">ACTIONS</span>
+      <button class="slot" id="attackAction" type="button" aria-label="Sword attack"><span class="slot-key">LMB</span><span class="slot-icon">⚔</span><span class="slot-name">STRIKE</span></button>
+      <button class="slot" id="pulseAction" type="button" title="Soul Pulse — 18 mana" aria-label="Soul Pulse, right click"><span class="slot-key">RMB</span><span class="slot-icon">✦</span><span class="slot-name">PULSE</span><span class="slot-cd" id="cdPulse"></span></button>
+      <button class="slot" id="emberAction" type="button" title="Ember Arc — 22 mana" aria-label="Ember Arc, key 1"><span class="slot-key">1</span><span class="slot-icon">✹</span><span class="slot-name">EMBER</span><span class="slot-cd" id="cdEmber"></span></button>
+      <button class="slot" id="frostAction" type="button" title="Frost Nova — 30 mana" aria-label="Frost Nova, key 2"><span class="slot-key">2</span><span class="slot-icon">❄</span><span class="slot-name">FROST</span><span class="slot-cd" id="cdFrost"></span></button>
+      <button class="slot" id="stepAction" type="button" title="Shadowstep — 24 mana" aria-label="Shadowstep, key 3"><span class="slot-key">3</span><span class="slot-icon">➤</span><span class="slot-name">STEP</span><span class="slot-cd" id="cdStep"></span></button>
+      <button class="slot" id="healAction" type="button" title="Heal — 35 mana" aria-label="Heal, key 4"><span class="slot-key">4</span><span class="slot-icon">✚</span><span class="slot-name">HEAL</span><span class="slot-cd" id="cdHeal"></span></button>
+      <button class="slot" id="dodgeAction" type="button" aria-label="Dodge"><span class="slot-key">SHIFT</span><span class="slot-icon">»</span><span class="slot-name">DODGE</span><span class="slot-cd" id="cdDodge"></span></button>
+    </div>
+  </section>
 </main>
 <script>
 (() => {
@@ -67,8 +102,8 @@
     {x:116,y:174,w:36,h:22},{x:327,y:174,w:37,h:22},
     {x:225,y:62,w:30,h:15},{x:225,y:193,w:30,h:15}
   ];
-  const player = {x:240,y:225,r:7,hp:5,maxHp:5,dirX:0,dirY:-1,speed:83,attack:0,attackCd:0,dodge:0,dodgeCd:0,invuln:0,hurt:0};
-  let enemies = [], state = "title", elapsed = 0, last = 0, messageTimer = 0, shake = 0;
+  const player = {x:240,y:225,r:7,hp:5,maxHp:5,mana:100,maxMana:100,dirX:0,dirY:-1,speed:83,attack:0,attackCd:0,dodge:0,dodgeCd:0,invuln:0,hurt:0};
+  let enemies = [], effects = [], state = "title", elapsed = 0, last = 0, messageTimer = 0, shake = 0;
   let audioCtx = null, musicGain = null, musicTimer = null, nextMusicNote = 0, musicStep = 0, musicEnabled = true;
   const melody = [64,null,67,71,null,74,71,null,67,null,71,74,null,76,74,null];
   const bassline = [40,null,null,null,40,null,null,null,36,null,null,null,38,null,null,null];
@@ -126,7 +161,8 @@
   }
 
   function reset() {
-    Object.assign(player,{x:240,y:225,hp:5,dirX:0,dirY:-1,attack:0,attackCd:0,dodge:0,dodgeCd:0,invuln:0,hurt:0});
+    Object.assign(player,{x:240,y:225,hp:5,mana:100,dirX:0,dirY:-1,attack:0,attackCd:0,dodge:0,dodgeCd:0,invuln:0,hurt:0});
+    effects=[];
     Object.keys(cooldown).forEach(name => cooldown[name]=0); mouseAiming=false;
     enemies = [
       {x:88,y:102,hp:2,cd:0,flash:0,seed:1},{x:390,y:104,hp:2,cd:0,flash:0,seed:2},
@@ -154,6 +190,19 @@
     if (player.dirX===0 && player.dirY===0) player.dirY=-1;
     player.dodge=.18; player.dodgeCd=.75; player.invuln=.28;
   }
+  function animateSpell(type, extra={}) {
+    effects.push({type,x:player.x,y:player.y,dirX:player.dirX,dirY:player.dirY,age:0,duration:.48,...extra});
+  }
+  function burstParticles(x,y,count,color,speed=36) {
+    for(let i=0;i<count;i++) {
+      const a=Math.random()*Math.PI*2, v=speed*(.45+Math.random()*.75);
+      effects.push({type:"particle",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-7,color,size:Math.random()<.35?3:2,age:0,duration:.42+Math.random()*.34});
+    }
+  }
+  function spendMana(cost) {
+    if(player.mana<cost) { say("Not enough mana."); return false; }
+    player.mana-=cost; return true;
+  }
   function hurtEnemy(e, amount, push) {
     if (e.hp<=0) return;
     e.hp-=amount; e.flash=.18; shake=.07;
@@ -161,7 +210,9 @@
   }
   function castPulse() {
     if(state!=="playing" || cooldown.pulse>0) return;
+    if(!spendMana(18)) return;
     cooldown.pulse=5;
+    animateSpell("pulse"); burstParticles(player.x,player.y,14,"#d4b8ff",48);
     let hits=0;
     enemies.forEach(e=>{ if(e.hp>0 && Math.hypot(e.x-player.x,e.y-player.y)<52) { hurtEnemy(e,1,18); hits++; } });
     say(hits ? "Soul Pulse scatters the dead!" : "Soul Pulse ripples through the dust.");
@@ -170,8 +221,12 @@
     if(state!=="playing") return;
     const names=["","ember","frost","step","heal"], name=names[number];
     if(!name || cooldown[name]>0) return;
+    const manaCost={ember:22,frost:30,step:24,heal:35}[name];
+    if(name==="heal" && player.hp>=player.maxHp) { say("Your vitality is already full."); return; }
+    if(!spendMana(manaCost)) return;
     if(name==="ember") {
       cooldown.ember=4;
+      animateSpell("ember"); burstParticles(player.x+player.dirX*28,player.y+player.dirY*28,12,"#ffad52",52);
       let hits=0;
       enemies.forEach(e=>{
         const vx=e.x-player.x, vy=e.y-player.y, distance=Math.hypot(vx,vy)||1;
@@ -180,16 +235,17 @@
       say(hits ? "Ember Arc sears the bones!" : "Ember Arc cuts through empty air.");
     } else if(name==="frost") {
       cooldown.frost=7;
+      animateSpell("frost"); burstParticles(player.x,player.y,18,"#a8e9f5",46);
       let hits=0;
       enemies.forEach(e=>{ if(e.hp>0 && Math.hypot(e.x-player.x,e.y-player.y)<68) { hurtEnemy(e,1,0); e.frozen=1.6; hits++; } });
       say(hits ? "Frost Nova stills the dead!" : "Frost Nova blooms in the empty room.");
     } else if(name==="step") {
       cooldown.step=6;
+      const oldX=player.x, oldY=player.y;
       for(let d=0;d<68;d+=4) { const x=player.x+player.dirX*4,y=player.y+player.dirY*4; if(blocked(x,y,6)) break; player.x=x; player.y=y; }
-      player.invuln=.42; say("Shadowstep.");
+      player.invuln=.42; animateSpell("step",{x:oldX,y:oldY,x2:player.x,y2:player.y,duration:.42}); burstParticles(oldX,oldY,9,"#a894ed",30); burstParticles(player.x,player.y,9,"#a894ed",30); say("Shadowstep.");
     } else {
-      if(player.hp>=player.maxHp) { say("Your vitality is already full."); return; }
-      cooldown.heal=12; player.hp=Math.min(player.maxHp,player.hp+1); say("A warm light closes your wound.");
+      cooldown.heal=12; player.hp=Math.min(player.maxHp,player.hp+1); animateSpell("heal"); burstParticles(player.x,player.y-8,12,"#a7d782",30); say("A warm light closes your wound.");
     }
   }
   function aimAt(event) {
@@ -218,10 +274,13 @@
   function update(dt) {
     elapsed+=dt;
     player.attackCd=Math.max(0,player.attackCd-dt); player.dodgeCd=Math.max(0,player.dodgeCd-dt);
+    player.mana=Math.min(player.maxMana,player.mana+dt*7);
     Object.keys(cooldown).forEach(name=>cooldown[name]=Math.max(0,cooldown[name]-dt));
     player.attack=Math.max(0,player.attack-dt); player.dodge=Math.max(0,player.dodge-dt);
     player.invuln=Math.max(0,player.invuln-dt); player.hurt=Math.max(0,player.hurt-dt);
     if (messageTimer>0) messageTimer-=dt;
+    effects.forEach(effect=>{ effect.age+=dt; if(effect.type==="particle") { effect.x+=effect.vx*dt; effect.y+=effect.vy*dt; effect.vy-=22*dt; } });
+    effects=effects.filter(effect=>effect.age<effect.duration);
     const dx=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
     const dy=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0);
     if ((dx||dy) && !mouseAiming) { const d=norm(dx,dy); player.dirX=d[0]; player.dirY=d[1]; }
@@ -259,12 +318,56 @@
     enemies=enemies.filter(e=>e.hp>0);
     if(state==="playing" && enemies.length===0) { state="won"; say("The chapel is yours. The silence feels earned."); }
     if(shake>0) shake=Math.max(0,shake-dt);
-    document.getElementById("hearts").innerHTML=Array.from({length:player.maxHp},(_,i)=>'<span class="'+(i<player.hp?'':'empty')+'">'+(i<player.hp?'♥':'♥')+'</span>').join("");
+    updateHud();
     document.getElementById("objective").textContent=state==="won"?"CHAPEL CLEARED":state==="lost"?"FALLEN":enemies.length+" REMAIN";
     if(messageTimer<=0 && state==="playing") document.getElementById("message").textContent="Stay light on your feet.";
-    document.getElementById("abilityStatus").textContent="RMB PULSE: "+(cooldown.pulse>0?cooldown.pulse.toFixed(1)+"s":"READY")+" · 1 EMBER: "+(cooldown.ember>0?cooldown.ember.toFixed(1)+"s":"READY")+" · 2 FROST: "+(cooldown.frost>0?cooldown.frost.toFixed(1)+"s":"READY")+" · 3 STEP: "+(cooldown.step>0?cooldown.step.toFixed(1)+"s":"READY")+" · 4 HEAL: "+(cooldown.heal>0?cooldown.heal.toFixed(1)+"s":"READY");
   }
 
+  function updateHud() {
+    document.getElementById("healthText").textContent=player.hp+" / "+player.maxHp;
+    document.getElementById("healthFill").style.width=(player.hp/player.maxHp*100)+"%";
+    document.getElementById("manaText").textContent=Math.floor(player.mana)+" / "+player.maxMana;
+    document.getElementById("manaFill").style.width=(player.mana/player.maxMana*100)+"%";
+    const slots=[["pulse",18,"cdPulse"],["ember",22,"cdEmber"],["frost",30,"cdFrost"],["step",24,"cdStep"],["heal",35,"cdHeal"]];
+    slots.forEach(([name,cost,id])=>{
+      const button=document.getElementById(id).parentElement;
+      button.classList.toggle("cooling",cooldown[name]>0);
+      button.classList.toggle("empty-mana",player.mana<cost);
+      document.getElementById(id).textContent=cooldown[name]>0?cooldown[name].toFixed(1):"";
+    });
+    const dodgeButton=document.getElementById("dodgeAction");
+    dodgeButton.classList.toggle("cooling",player.dodgeCd>0);
+    document.getElementById("cdDodge").textContent=player.dodgeCd>0?player.dodgeCd.toFixed(1):"";
+  }
+  function drawEffects() {
+    effects.forEach(effect=>{
+      const progress=effect.age/effect.duration, fade=1-progress;
+      ctx.save();
+      if(effect.type==="particle") {
+        ctx.globalAlpha=fade; box(effect.x,effect.y,effect.size,effect.size,effect.color);
+      } else if(effect.type==="pulse" || effect.type==="frost") {
+        const radius=(effect.type==="pulse"?10:8)+(effect.type==="pulse"?52:66)*progress;
+        ctx.globalAlpha=fade*.9; ctx.strokeStyle=effect.type==="pulse"?"#c9a9ff":"#9de9f5"; ctx.lineWidth=effect.type==="pulse"?3:2;
+        ctx.beginPath(); ctx.arc(effect.x,effect.y,radius,0,Math.PI*2); ctx.stroke();
+        if(effect.type==="frost") {
+          ctx.lineWidth=1.5;
+          for(let n=0;n<8;n++){ const a=n*Math.PI/4+elapsed*.18; ctx.beginPath();ctx.moveTo(effect.x,effect.y);ctx.lineTo(effect.x+Math.cos(a)*radius,effect.y+Math.sin(a)*radius);ctx.stroke(); }
+        }
+      } else if(effect.type==="ember") {
+        const radius=18+63*progress, angle=Math.atan2(effect.dirY,effect.dirX);
+        ctx.globalAlpha=fade*.42; ctx.fillStyle="#ff943e"; ctx.beginPath();ctx.moveTo(effect.x,effect.y);ctx.arc(effect.x,effect.y,radius,angle-.68,angle+.68);ctx.closePath();ctx.fill();
+        ctx.globalAlpha=fade;ctx.strokeStyle="#ffd17a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(effect.x,effect.y,radius,angle-.68,angle+.68);ctx.stroke();
+      } else if(effect.type==="step") {
+        ctx.globalAlpha=fade*.75;ctx.strokeStyle="#b7a3ff";ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(effect.x,effect.y);ctx.lineTo(effect.x2,effect.y2);ctx.stroke();
+        ctx.fillStyle="#c7b9ff";ctx.fillRect(effect.x-5,effect.y-7,10,12);ctx.fillRect(effect.x2-5,effect.y2-7,10,12);
+      } else if(effect.type==="heal") {
+        ctx.globalAlpha=fade;ctx.strokeStyle="#b9e890";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(effect.x,effect.y-12-progress*13);ctx.lineTo(effect.x,effect.y+2-progress*13);ctx.moveTo(effect.x-6,effect.y-5-progress*13);ctx.lineTo(effect.x+6,effect.y-5-progress*13);ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
   function box(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(Math.round(x),Math.round(y),w,h); }
   function drawFloor() {
     box(0,0,W,H,"#171b1b"); box(24,22,W-48,H-44,"#37352f");
@@ -327,7 +430,7 @@
     [[62,52],[418,52],[63,222],[418,222]].forEach(p=>{
       box(p[0]-2,p[1]-8,4,8,"#4a4030"); box(p[0]-1,p[1]-13,2,5,"#e3b96e"); box(p[0]-5,p[1]-1,10,1,"#554632");
     });
-    enemies.slice().sort((a,b)=>a.y-b.y).forEach(drawEnemy); drawHero();
+    enemies.slice().sort((a,b)=>a.y-b.y).forEach(drawEnemy); drawHero(); drawEffects();
     ctx.restore();
     if(state==="title" || state==="won" || state==="lost") {
       ctx.fillStyle="rgba(8,10,10,.72)";ctx.fillRect(0,0,W,H);
@@ -339,6 +442,13 @@
       ctx.fillStyle="#b9b29f";ctx.fillText("PRESS ENTER TO "+(state==="title"?"DESCEND":"TRY AGAIN"),W/2,H/2+25);
     }
   }
+  document.getElementById("attackAction").addEventListener("click",startAttack);
+  document.getElementById("pulseAction").addEventListener("click",castPulse);
+  document.getElementById("emberAction").addEventListener("click",()=>castAbility(1));
+  document.getElementById("frostAction").addEventListener("click",()=>castAbility(2));
+  document.getElementById("stepAction").addEventListener("click",()=>castAbility(3));
+  document.getElementById("healAction").addEventListener("click",()=>castAbility(4));
+  document.getElementById("dodgeAction").addEventListener("click",dodge);
   document.getElementById("musicToggle").addEventListener("click", toggleMusic);
 
   function frame(t) {
@@ -346,14 +456,13 @@
     if(state==="playing") update(dt);
     else {
       elapsed+=dt; if(state==="title" && keys.has("enter")) reset();
-      document.getElementById("hearts").innerHTML=Array.from({length:player.maxHp},(_,i)=>'<span class="'+(i<player.hp?'':'empty')+'">♥</span>').join("");
       document.getElementById("objective").textContent=state==="title"?"5 BONES WAIT":state==="won"?"CHAPEL CLEARED":"FALLEN";
     }
     draw(); requestAnimationFrame(frame);
   }
-  document.getElementById("hearts").innerHTML="♥♥♥♥♥";
   document.getElementById("objective").textContent="5 BONES WAIT";
-  requestAnimationFrame(frame);
+  updateHud();
+    requestAnimationFrame(frame);
 })();
 </script>
 </body>
