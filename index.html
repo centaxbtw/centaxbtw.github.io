@@ -21,6 +21,7 @@
   .hearts .empty { color:#493b39; }
   .objective { color:var(--gold); }
   .controls { display:flex; flex-wrap:wrap; gap:8px 18px; color:#aaa89f; font-size:12px; margin-top:14px; }
+  .ability-status { color:#d5bf8b; font-size:11px; line-height:1.8; margin-top:8px; letter-spacing:.03em; }
   kbd { color:#f0e5c7; border:1px solid #55534a; border-bottom-width:2px; padding:1px 5px; background:#222526; border-radius:3px; }
   .note { color:#777970; font-size:11px; margin-top:13px; }
   .music-toggle { color:#e7dfc8; background:#242725; border:1px solid #625541; padding:7px 10px; font:12px "Courier New",monospace; cursor:pointer; }
@@ -41,11 +42,15 @@
   </div>
   <div class="controls">
     <span><kbd>WASD</kbd> / <kbd>←↑↓→</kbd> move</span>
-    <span><kbd>SPACE</kbd> or <kbd>J</kbd> strike</span>
-    <span><kbd>SHIFT</kbd> or <kbd>K</kbd> dodge</span>
+    <span><kbd>MOUSE</kbd> aim</span>
+    <span><kbd>LEFT CLICK</kbd> / <kbd>SPACE</kbd> / <kbd>J</kbd> strike</span>
+    <span><kbd>RIGHT CLICK</kbd> soul pulse</span>
+    <span><kbd>1</kbd> ember arc · <kbd>2</kbd> frost nova · <kbd>3</kbd> shadowstep · <kbd>4</kbd> heal</span>
+    <span><kbd>SHIFT</kbd> / <kbd>K</kbd> dodge</span>
     <span><kbd>ENTER</kbd> begin / retry</span>
-    <span><kbd>MUSIC</kbd> toggle with the button</span>
+    <span>Music: use the button above</span>
   </div>
+  <div id="abilityStatus" class="ability-status">RMB PULSE: READY · 1 EMBER: READY · 2 FROST: READY · 3 STEP: READY · 4 HEAL: READY</div>
   <div class="note">A small playable slice. Find the dead, keep your feet, and clear the chapel.</div>
 </main>
 <script>
@@ -55,6 +60,8 @@
   ctx.imageSmoothingEnabled = false;
   const W = canvas.width, H = canvas.height;
   const keys = new Set();
+  let mouseAiming = false;
+  const cooldown = {pulse:0, ember:0, frost:0, step:0, heal:0};
   const walls = [
     {x:116,y:76,w:36,h:23},{x:327,y:76,w:37,h:23},
     {x:116,y:174,w:36,h:22},{x:327,y:174,w:37,h:22},
@@ -120,6 +127,7 @@
 
   function reset() {
     Object.assign(player,{x:240,y:225,hp:5,dirX:0,dirY:-1,attack:0,attackCd:0,dodge:0,dodgeCd:0,invuln:0,hurt:0});
+    Object.keys(cooldown).forEach(name => cooldown[name]=0); mouseAiming=false;
     enemies = [
       {x:88,y:102,hp:2,cd:0,flash:0,seed:1},{x:390,y:104,hp:2,cd:0,flash:0,seed:2},
       {x:105,y:202,hp:2,cd:0,flash:0,seed:3},{x:376,y:199,hp:2,cd:0,flash:0,seed:4},
@@ -146,6 +154,55 @@
     if (player.dirX===0 && player.dirY===0) player.dirY=-1;
     player.dodge=.18; player.dodgeCd=.75; player.invuln=.28;
   }
+  function hurtEnemy(e, amount, push) {
+    if (e.hp<=0) return;
+    e.hp-=amount; e.flash=.18; shake=.07;
+    if (push) { const n=norm(e.x-player.x,e.y-player.y); e.x+=n[0]*push; e.y+=n[1]*push; }
+  }
+  function castPulse() {
+    if(state!=="playing" || cooldown.pulse>0) return;
+    cooldown.pulse=5;
+    let hits=0;
+    enemies.forEach(e=>{ if(e.hp>0 && Math.hypot(e.x-player.x,e.y-player.y)<52) { hurtEnemy(e,1,18); hits++; } });
+    say(hits ? "Soul Pulse scatters the dead!" : "Soul Pulse ripples through the dust.");
+  }
+  function castAbility(number) {
+    if(state!=="playing") return;
+    const names=["","ember","frost","step","heal"], name=names[number];
+    if(!name || cooldown[name]>0) return;
+    if(name==="ember") {
+      cooldown.ember=4;
+      let hits=0;
+      enemies.forEach(e=>{
+        const vx=e.x-player.x, vy=e.y-player.y, distance=Math.hypot(vx,vy)||1;
+        if(e.hp>0 && distance<82 && (vx*player.dirX+vy*player.dirY)/distance>.62) { hurtEnemy(e,1,8); hits++; }
+      });
+      say(hits ? "Ember Arc sears the bones!" : "Ember Arc cuts through empty air.");
+    } else if(name==="frost") {
+      cooldown.frost=7;
+      let hits=0;
+      enemies.forEach(e=>{ if(e.hp>0 && Math.hypot(e.x-player.x,e.y-player.y)<68) { hurtEnemy(e,1,0); e.frozen=1.6; hits++; } });
+      say(hits ? "Frost Nova stills the dead!" : "Frost Nova blooms in the empty room.");
+    } else if(name==="step") {
+      cooldown.step=6;
+      for(let d=0;d<68;d+=4) { const x=player.x+player.dirX*4,y=player.y+player.dirY*4; if(blocked(x,y,6)) break; player.x=x; player.y=y; }
+      player.invuln=.42; say("Shadowstep.");
+    } else {
+      if(player.hp>=player.maxHp) { say("Your vitality is already full."); return; }
+      cooldown.heal=12; player.hp=Math.min(player.maxHp,player.hp+1); say("A warm light closes your wound.");
+    }
+  }
+  function aimAt(event) {
+    const rect=canvas.getBoundingClientRect();
+    const x=(event.clientX-rect.left)*W/rect.width, y=(event.clientY-rect.top)*H/rect.height;
+    const d=norm(x-player.x,y-player.y); player.dirX=d[0]; player.dirY=d[1]; mouseAiming=true;
+  }
+  canvas.addEventListener("pointermove", aimAt);
+  canvas.addEventListener("mousedown", event=>{
+    if(event.button===0) { aimAt(event); startAttack(); }
+    else if(event.button===2) { aimAt(event); castPulse(); }
+  });
+  canvas.addEventListener("contextmenu", event=>event.preventDefault());
   window.addEventListener("keydown", e => {
     const k=e.key.toLowerCase();
     if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) e.preventDefault();
@@ -153,6 +210,7 @@
     if ((k==="enter" || k===" ") && state!=="playing") { reset(); return; }
     if (k===" " || k==="j") startAttack();
     if (k==="shift" || k==="k") dodge();
+    if (!e.repeat && "1234".includes(k)) castAbility(Number(k));
   });
   window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
   window.addEventListener("blur", () => keys.clear());
@@ -160,12 +218,13 @@
   function update(dt) {
     elapsed+=dt;
     player.attackCd=Math.max(0,player.attackCd-dt); player.dodgeCd=Math.max(0,player.dodgeCd-dt);
+    Object.keys(cooldown).forEach(name=>cooldown[name]=Math.max(0,cooldown[name]-dt));
     player.attack=Math.max(0,player.attack-dt); player.dodge=Math.max(0,player.dodge-dt);
     player.invuln=Math.max(0,player.invuln-dt); player.hurt=Math.max(0,player.hurt-dt);
     if (messageTimer>0) messageTimer-=dt;
     const dx=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
     const dy=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0);
-    if (dx||dy) { const d=norm(dx,dy); player.dirX=d[0]; player.dirY=d[1]; }
+    if ((dx||dy) && !mouseAiming) { const d=norm(dx,dy); player.dirX=d[0]; player.dirY=d[1]; }
     if (player.dodge>0) move(player,player.dirX*235*dt,player.dirY*235*dt,6);
     else move(player,dx*player.speed*dt,dy*player.speed*dt,6);
 
@@ -185,7 +244,8 @@
 
     enemies.forEach(e => {
       if(e.hp<=0) return;
-      e.cd=Math.max(0,e.cd-dt); e.flash=Math.max(0,e.flash-dt);
+      e.cd=Math.max(0,e.cd-dt); e.flash=Math.max(0,e.flash-dt); e.frozen=Math.max(0,(e.frozen||0)-dt);
+      if(e.frozen>0) return;
       const vx=player.x-e.x, vy=player.y-e.y, distance=Math.hypot(vx,vy);
       if(distance>15) {
         const n=norm(vx,vy), wobble=Math.sin(elapsed*3+e.seed)*.12;
@@ -202,6 +262,7 @@
     document.getElementById("hearts").innerHTML=Array.from({length:player.maxHp},(_,i)=>'<span class="'+(i<player.hp?'':'empty')+'">'+(i<player.hp?'♥':'♥')+'</span>').join("");
     document.getElementById("objective").textContent=state==="won"?"CHAPEL CLEARED":state==="lost"?"FALLEN":enemies.length+" REMAIN";
     if(messageTimer<=0 && state==="playing") document.getElementById("message").textContent="Stay light on your feet.";
+    document.getElementById("abilityStatus").textContent="RMB PULSE: "+(cooldown.pulse>0?cooldown.pulse.toFixed(1)+"s":"READY")+" · 1 EMBER: "+(cooldown.ember>0?cooldown.ember.toFixed(1)+"s":"READY")+" · 2 FROST: "+(cooldown.frost>0?cooldown.frost.toFixed(1)+"s":"READY")+" · 3 STEP: "+(cooldown.step>0?cooldown.step.toFixed(1)+"s":"READY")+" · 4 HEAL: "+(cooldown.heal>0?cooldown.heal.toFixed(1)+"s":"READY");
   }
 
   function box(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(Math.round(x),Math.round(y),w,h); }
