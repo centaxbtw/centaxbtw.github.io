@@ -3,7 +3,7 @@
 A tiny browser action RPG prototype set in the Sunken Chapel. Fight through one room with mouse-aimed melee attacks, special abilities, and a procedural chiptune soundtrack.
 
 <p align="center">
-  <a href="https://centaxbtw.github.io/"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
+  <a href="https://centaxbtw.github.io/?v=ccb36e830d1c6208"><img src="https://img.shields.io/badge/▶%20PLAY%20HOLLOWMERE-Enter%20the%20Chapel-705b3d?style=for-the-badge" alt="Play Hollowmere"></a>
 </p>
 
 ## Play
